@@ -1,24 +1,25 @@
-import express from 'express';
-import { tarefas, adicionarTarefa } from './dados.js';
+import app from "./app.js";
+import { prisma } from "./config/prisma.js";
 
-const app = express();
-const PORTA = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
-
-app.get('/tarefas', (req, res) => {
-  res.status(200).json(tarefas);
-});
-
-app.post('/tarefas', (req, res) => {
-  const { titulo } = req.body;
-  if (!titulo || typeof titulo !== 'string' || titulo.trim() === '') {
-    return res.status(400).json({ erro: 'Título é obrigatório.' });
+async function main() {
+  try {
+    await prisma.$connect();
+    console.log("Conexão bem-sucedida com o banco de dados!");
+  } catch (error) {
+    console.error("Erro ao conectar ao banco de dados:", error);
+    process.exit(1);
   }
-  const nova = adicionarTarefa(titulo);
-  res.status(201).json(nova);
+}
+
+process.on("SIGINT", async () => {
+  await prisma.$disconnect();
+  process.exit(0);
 });
 
-app.listen(PORTA, () => {
-  console.log(`Servidor rodando na porta ${PORTA}`);
+main();
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
